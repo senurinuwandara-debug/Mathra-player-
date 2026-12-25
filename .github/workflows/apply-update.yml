@@ -1,0 +1,90 @@
+name: Apply Mathra Player update
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ '.github/workflows/apply-update.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the change, commit it and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: |
+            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
+            OW8ynYEYpf8BYE3MhgY7AAA=
+          MESSAGE: |
+            🎄 නත්තල් effect එක සහ අලුත් Dashboard එක
+
+            Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+            Claude-Session: https://claude.ai/code/session_01GAPBkbnZsy9oTxdVT9CRNS
+        run: |
+          echo "$PATCH" | base64 --decode | gunzip > "$RUNNER_TEMP/update.patch"
+          if git apply --reverse --check "$RUNNER_TEMP/update.patch" 2>/dev/null; then
+            echo "This update is already applied."
+            exit 0
+          fi
+          git apply --index "$RUNNER_TEMP/update.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$MESSAGE"
+          git push origin HEAD:main
+          gh workflow run release.yml --ref main
