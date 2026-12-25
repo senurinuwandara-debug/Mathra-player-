@@ -3,6 +3,8 @@ name: Build and release Mathra Player
 on:
   push:
     branches: [ main ]
+    # The apply-update workflow starts the build itself, after it has committed the change.
+    paths-ignore: [ '.github/workflows/apply-update.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -50,4 +52,36 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-universal-release.apk MathraPlayer.apk
           git log -1 --pretty=%B > notes.txt
-          gh release create "v$VERSION" MathraPlayer.apk --title "Mathra Player 1.0.$VERSION" --notes-file notes.txt --latest
+          gh release create "v$VERSION" MathraPlayer.apk --title "Mathra Player 1.0.$VERSION" --notes-file notes.txt --latest --target "$GITHUB_SHA"
+
+      - name: Tell installed apps to update
+        continue-on-error: true
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          VERSION: ${{ github.run_number }}
+        run: |
+          if [ -z "$FCM_SERVICE_ACCOUNT" ]; then
+            echo "::warning::FCM_SERVICE_ACCOUNT secret is missing, no push was sent."
+            exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/push"
+          "$RUNNER_TEMP/push/bin/pip" install --quiet google-auth requests
+          "$RUNNER_TEMP/push/bin/python" - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+
+          info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
+          credentials = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+          response = AuthorizedSession(credentials).post(
+              f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send",
+              json={"message": {
+                  "topic": "updates",
+                  "data": {"version": os.environ["VERSION"]},
+                  "android": {"priority": "HIGH"},
+              }},
+              timeout=30)
+          print(response.status_code, response.text)
+          response.raise_for_status()
+          PY
