@@ -59,11 +59,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mathra.player.core.common.extensions.appIcon
 import com.mathra.player.core.ui.R
+import com.mathra.player.core.ui.components.FestiveBanner
 import com.mathra.player.core.ui.components.Icon3D
 import com.mathra.player.core.ui.components.NextTopAppBar
 import com.mathra.player.core.ui.components.flipIn
 import com.mathra.player.core.ui.components.playbackScreenInsets
 import com.mathra.player.core.ui.components.rememberTvListFocusRequester
+import com.mathra.player.core.ui.components.snowfall
 import com.mathra.player.core.ui.components.tilt3d
 import com.mathra.player.core.ui.components.tvFocusDown
 import com.mathra.player.core.ui.components.tvFocusRing
@@ -97,6 +99,7 @@ private fun AboutPreferencesScreenContent(
 
     val listFocusRequester = rememberTvListFocusRequester()
     Scaffold(
+        modifier = Modifier.snowfall(),
         contentWindowInsets = playbackScreenInsets(),
         topBar = {
             NextTopAppBar(
@@ -132,6 +135,7 @@ private fun AboutPreferencesScreenContent(
                 UpdateDialog(silent = false, onDismiss = { checkingUpdate = false })
             }
 
+            FestiveBanner(modifier = Modifier.padding(bottom = 16.dp))
             AboutHero(appVersion = state.appVersion)
             Spacer(modifier = Modifier.height(20.dp))
             AboutAction(

@@ -2,6 +2,7 @@ package com.mathra.player.feature.more.screens.more
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -51,12 +52,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mathra.player.R as AppR
 import com.mathra.player.core.common.extensions.isTelevision
 import com.mathra.player.core.media.services.MediaOperationsService
 import com.mathra.player.core.model.ApplicationPreferences
@@ -64,6 +67,7 @@ import com.mathra.player.core.model.Video
 import com.mathra.player.core.ui.R
 import com.mathra.player.core.ui.base.DataState
 import com.mathra.player.core.ui.components.BindTopLevelFab
+import com.mathra.player.core.ui.components.FestiveBanner
 import com.mathra.player.core.ui.components.Icon3D
 import com.mathra.player.core.ui.components.LocalNavigationBottomPadding
 import com.mathra.player.core.ui.components.NextTopAppBar
@@ -72,6 +76,7 @@ import com.mathra.player.core.ui.components.flipIn
 import com.mathra.player.core.ui.components.rememberRestorableFocusState
 import com.mathra.player.core.ui.components.restorableFocusGroup
 import com.mathra.player.core.ui.components.restorableFocusItem
+import com.mathra.player.core.ui.components.snowfall
 import com.mathra.player.core.ui.components.thenIf
 import com.mathra.player.core.ui.components.tilt3d
 import com.mathra.player.core.ui.components.tvFocusRing
@@ -80,6 +85,7 @@ import com.mathra.player.core.ui.designsystem.NextIcons
 import com.mathra.player.core.ui.extensions.copy
 import com.mathra.player.feature.more.components.HistoryEmptyState
 import com.mathra.player.feature.videopicker.composables.VideoGridItem
+import java.util.Calendar
 
 @Composable
 fun MoreScreen(viewModel: MoreViewModel) {
@@ -114,6 +120,7 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
     }
 
     Scaffold(
+        modifier = Modifier.snowfall(),
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.dashboard),
@@ -148,6 +155,7 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                FestiveBanner(modifier = Modifier.padding(horizontal = 4.dp))
                 val videos = state.history.result.orEmpty()
                 DashboardHero(
                     watched = videos.size,
@@ -276,6 +284,23 @@ private fun DashboardHero(watched: Int, lastVideoName: String?, onContinue: () -
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+        Image(
+            painter = painterResource(AppR.drawable.ic_splash),
+            contentDescription = null,
+            modifier = Modifier.size(150.dp).align(Alignment.CenterHorizontally),
+        )
+        Text(
+            text = stringResource(
+                when (hour) {
+                    in 5..11 -> R.string.good_morning
+                    in 12..16 -> R.string.good_afternoon
+                    else -> R.string.good_evening
+                },
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+        )
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineMedium.copy(

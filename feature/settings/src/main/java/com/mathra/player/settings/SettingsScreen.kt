@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mathra.player.core.ui.R
+import com.mathra.player.core.ui.components.FestiveBanner
 import com.mathra.player.core.ui.components.Icon3D
 import com.mathra.player.core.ui.components.NextTopAppBar
 import com.mathra.player.core.ui.components.flipIn
@@ -37,6 +38,7 @@ import com.mathra.player.core.ui.components.playbackScreenInsets
 import com.mathra.player.core.ui.components.rememberRestorableFocusState
 import com.mathra.player.core.ui.components.restorableFocusGroup
 import com.mathra.player.core.ui.components.restorableFocusItem
+import com.mathra.player.core.ui.components.snowfall
 import com.mathra.player.core.ui.components.tilt3d
 import com.mathra.player.core.ui.components.tvFocusDown
 import com.mathra.player.core.ui.components.tvFocusRing
@@ -72,7 +74,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
     val focusState = rememberRestorableFocusState()
 
     Scaffold(
-        modifier = Modifier.testTag("settings_screen"),
+        modifier = Modifier.testTag("settings_screen").snowfall(),
         contentWindowInsets = playbackScreenInsets(),
         topBar = {
             NextTopAppBar(
@@ -102,6 +104,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                 .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            FestiveBanner()
             settingRows.forEachIndexed { index, row ->
                 key(row) {
                     SettingCard(

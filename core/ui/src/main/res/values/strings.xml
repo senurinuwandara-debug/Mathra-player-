@@ -674,4 +674,9 @@
     <string name="sleep_timer_minutes" translatable="false">%1$d minutes</string>
     <string name="sleep_timer_remaining" translatable="false">Minutes left: %1$d</string>
     <string name="share_app" translatable="false">Share Mathra Player</string>
+    <string name="merry_christmas" translatable="false">🎄 Merry Christmas! 🎅</string>
+    <string name="christmas_wish" translatable="false">සුභ නත්තලක් වේවා!</string>
+    <string name="good_morning" translatable="false">Good morning ☀️</string>
+    <string name="good_afternoon" translatable="false">Good afternoon 🌤️</string>
+    <string name="good_evening" translatable="false">Good evening 🌙</string>
 </resources>
