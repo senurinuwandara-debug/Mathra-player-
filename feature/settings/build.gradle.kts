@@ -65,6 +65,9 @@ dependencies {
 
     implementation(libs.aboutlibraries.core)
 
+    // Push message that announces a new release
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
+
     // Coil
     implementation(libs.coil.compose)
 
