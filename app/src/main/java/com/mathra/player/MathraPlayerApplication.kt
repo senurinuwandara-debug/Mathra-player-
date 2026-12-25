@@ -8,6 +8,7 @@ import com.mathra.player.core.common.Logger
 import com.mathra.player.core.common.di.DiQualifiers
 import com.mathra.player.core.data.repository.NetworkConnectionRepository
 import com.mathra.player.core.media.network.keys.SshKeyStore
+import com.mathra.player.settings.update.UpdateJobService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -33,6 +34,7 @@ class MathraPlayerApplication :
 
     override fun onCreate() {
         super.onCreate()
+        UpdateJobService.schedule(this)
         startKoin<MathraPlayerApplication> {
             allowOverride(override = false)
             androidContext(androidContext = this@MathraPlayerApplication)

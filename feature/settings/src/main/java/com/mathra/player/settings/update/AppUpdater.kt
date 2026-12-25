@@ -1,10 +1,11 @@
 package com.mathra.player.settings.update
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import com.mathra.player.feature.settings.BuildConfig
@@ -14,6 +15,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -24,6 +27,8 @@ data class AppUpdate(val versionCode: Long, val name: String, val notes: String,
  * Release tags have the form `v<versionCode>`.
  */
 object AppUpdater {
+
+    private val downloadLock = Mutex()
 
     val isConfigured: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank()
 
@@ -67,6 +72,9 @@ object AppUpdater {
     }
 
     suspend fun download(context: Context, update: AppUpdate, onProgress: (Float) -> Unit): File =
+        downloadLock.withLock { fetch(context, update, onProgress) }
+
+    private suspend fun fetch(context: Context, update: AppUpdate, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
             val directory = File(context.cacheDir, "updates").apply { mkdirs() }
             val target = File(directory, "MathraPlayer-${update.versionCode}.apk")
@@ -102,11 +110,16 @@ object AppUpdater {
             target
         }
 
+    /** Android 12 and later can let an app update itself without asking the user. */
+    fun canInstallSilently(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.packageManager.canRequestPackageInstalls()
+
     /**
-     * Opens the system installer. Returns false when the user first has to allow this app to
-     * install packages; the settings page for that is opened instead.
+     * Hands the APK to the system installer. Returns false when the user first has to allow this
+     * app to install packages; the settings page for that is opened instead.
      */
-    fun install(context: Context, apk: File): Boolean {
+    suspend fun install(context: Context, apk: File): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
@@ -118,13 +131,39 @@ object AppUpdater {
             )
             return false
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        withContext(Dispatchers.IO) { commit(context, apk) }
         return true
+    }
+
+    private fun commit(context: Context, apk: File) {
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(context.packageName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            session.openWrite("update.apk", 0, apk.length()).use { output ->
+                apk.inputStream().use { it.copyTo(output) }
+                session.fsync(output)
+            }
+            val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_MUTABLE
+            } else {
+                0
+            }
+            val result = PendingIntent.getBroadcast(
+                context,
+                sessionId,
+                Intent(context, InstallResultReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or mutable,
+            )
+            session.commit(result.intentSender)
+        }
     }
 
     private fun open(url: String): HttpURLConnection =
